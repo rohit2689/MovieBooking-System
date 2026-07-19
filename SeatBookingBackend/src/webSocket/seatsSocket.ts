@@ -14,17 +14,21 @@ function broadcast(wss: WebSocketServer, data: object) {
 function setupWebSocket(wss: WebSocketServer) {
     wss.on('connection', (socket, req: IncomingMessage) => {
         
-        // TODO: URL se token nikaalo
-        // Hint: const url = new URL(req.url as string, `http://${req.headers.host}`);
         const url = new URL(req.url as string, `http://${req.headers.host}`);
-        //       const token = url.searchParams.get('token');
+        const token = url.searchParams.get('token');
         
-        // TODO: agar token nahi hai, socket.close() karo aur return karo
+        if (!token) {
+            socket.close();
+            return;
+        }
         
-        // TODO: try/catch mein jwt.verify(token, process.env.JWT_SECRET as string) karo
-        // agar fail ho, socket.close() karo aur return karo
-        // agar sahi ho, decoded data se userId nikaal ke kahin store karo is connection ke liye
-        // Hint: (socket as any).userId = decoded.id;
+        try {
+            const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as { id: string };
+            (socket as any).userId = decoded.id;
+        } catch (err) {
+            socket.close();
+            return;
+        }
         
         console.log('Naya authenticated client connect hua');
         
@@ -45,7 +49,7 @@ function setupWebSocket(wss: WebSocketServer) {
                 }
 
                 seat.status = 'locked';
-                seat.lockedBy = (socket as any).userId;   // ab userId "message" se nahi, verified socket se
+                seat.lockedBy = (socket as any).userId;
                 await seat.save();
 
                 broadcast(wss, { type: 'SEAT_LOCKED', seatId: seat._id, lockedBy: seat.lockedBy });
