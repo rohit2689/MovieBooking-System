@@ -3,9 +3,10 @@ import { login } from '../api/auth';
 
 interface LoginProps {
     onLoginSuccess: (token: string) => void;
+    onSwitchToSignup: () => void;
 }
 
-function Login({ onLoginSuccess }: LoginProps) {
+function Login({ onLoginSuccess, onSwitchToSignup }: LoginProps) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
@@ -36,6 +37,9 @@ function Login({ onLoginSuccess }: LoginProps) {
                 />
                 <button onClick={handleLogin}>Login</button>
                 {error && <p className="error-text">{error}</p>}
+                <p className="toggle-text" onClick={onSwitchToSignup}>
+                    New here? Sign up
+                </p>
             </div>
         </div>
     );
