@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import type { Seat, Show } from './types';
-import { getSeats } from './api/shows';
+import { getSeats } from './api/show';
 import Login from './components/Login';
 import ShowList from './components/ShowList';
 import SeatMap from './components/SeatMap';
