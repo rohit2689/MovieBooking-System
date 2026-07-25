@@ -32,4 +32,13 @@ router.get('/shows/:id/seats', async (req, res) => {
        }
 });
 
+router.get('/shows', async (req, res) => {
+    try {
+        const shows = await Show.find();
+        res.status(200).json(shows);
+    } catch (error: any) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
 export default router;
