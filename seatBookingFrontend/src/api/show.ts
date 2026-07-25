@@ -1,6 +1,11 @@
-import type { Seat } from '../types';
+import type { Seat, Show } from '../types';
 
 const BASE_URL = 'http://localhost:3000';
+
+export async function getShows(): Promise<Show[]> {
+    const res = await fetch(`${BASE_URL}/shows`);
+    return res.json();
+}
 
 export async function getSeats(showId: string): Promise<Seat[]> {
     const res = await fetch(`${BASE_URL}/shows/${showId}/seats`);

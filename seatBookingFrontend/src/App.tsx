@@ -1,85 +1,59 @@
 import { useState, useEffect, useRef } from 'react';
-import type { Seat } from './types';
-import { getSeats } from './api/show';
+import type { Seat, Show } from './types';
+import { getSeats } from './api/shows';
 import Login from './components/Login';
+import ShowList from './components/ShowList';
 import SeatMap from './components/SeatMap';
 import './App.css';
 
+type View = 'shows' | 'seats';
+
 function App() {
     const [token, setToken] = useState<string | null>(null);
+    const [view, setView] = useState<View>('shows');
+    const [selectedShow, setSelectedShow] = useState<Show | null>(null);
     const [seats, setSeats] = useState<Seat[]>([]);
     const [socket, setSocket] = useState<WebSocket | null>(null);
     const userIdRef = useRef(`user-${Math.random().toString(36).substring(7)}`);
-    
-    const SHOW_ID = "PASTE_A_REAL_SHOW_ID_YAHAN";
 
+    // Socket ek baar connect hoga jab token milega, poori session ke liye
     useEffect(() => {
         if (!token) return;
 
-        // Pehle existing seats fetch karo REST API se
-        getSeats(SHOW_ID).then((data) => {
-            setSeats(data);
-        });
-
-        // WebSocket connect karo, token query param mein bhejke
         const ws = new WebSocket(`ws://localhost:3000?token=${token}`);
 
         ws.onmessage = (event) => {
             const message = JSON.parse(event.data);
 
-            if (message.type === 'SEAT_LOCKED') {
+            if (['SEAT_LOCKED', 'SEAT_BOOKED', 'SEAT_RELEASED'].includes(message.type)) {
                 setSeats((prevSeats) =>
-                    prevSeats.map((seat) =>
-                        seat._id === message.seatId
-                            ? { ...seat, status: 'locked', lockedBy: message.lockedBy }
-                            : seat
-                    )
-                );
-            }
-
-            if (message.type === 'SEAT_BOOKED') {
-                setSeats((prevSeats) =>
-                    prevSeats.map((seat) =>
-                        seat._id === message.seatId
-                            ? { ...seat, status: 'booked' }
-                            : seat
-                    )
-                );
-            }
-
-            if (message.type === 'SEAT_RELEASED') {
-                setSeats((prevSeats) =>
-                    prevSeats.map((seat) =>
-                        seat._id === message.seatId
-                            ? { ...seat, status: 'available', lockedBy: null }
-                            : seat
-                    )
+                    prevSeats.map((seat) => {
+                        if (seat._id !== message.seatId) return seat;
+                        if (message.type === 'SEAT_LOCKED') return { ...seat, status: 'locked', lockedBy: message.lockedBy };
+                        if (message.type === 'SEAT_BOOKED') return { ...seat, status: 'booked' };
+                        return { ...seat, status: 'available', lockedBy: null };
+                    })
                 );
             }
         };
 
         setSocket(ws);
-
-        return () => {
-            ws.close();
-        };
+        return () => ws.close();
     }, [token]);
+
+    function handleSelectShow(show: Show) {
+        setSelectedShow(show);
+        getSeats(show._id).then(setSeats);
+        setView('seats');
+    }
 
     function handleSeatClick(seat: Seat) {
         if (!socket) return;
 
         if (seat.status === 'available') {
-            socket.send(JSON.stringify({
-                type: 'SELECT_SEAT',
-                seatId: seat._id,
-                userId: userIdRef.current
-            }));
+            socket.send(JSON.stringify({ type: 'SELECT_SEAT', seatId: seat._id, userId: userIdRef.current }));
         } else if (seat.status === 'locked' && seat.lockedBy === userIdRef.current) {
-            socket.send(JSON.stringify({
-                type: 'CONFIRM_BOOKING',
-                seatId: seat._id,
-                userId: userIdRef.current
-            }));
+            socket.send(JSON.stringify({ type: 'CONFIRM_BOOKING', seatId: seat._id, userId: userIdRef.current }));
         }
     }
 
@@ -87,9 +61,22 @@ function App() {
         return <Login onLoginSuccess={setToken} />;
     }
 
+    if (view === 'shows') {
+        return <ShowList onSelectShow={handleSelectShow} />;
+    }
+
     return (
         <div className="app-container">
-            <h1>Movie Seat Booking</h1>
+            <button className="back-button" onClick={() => setView('shows')}>← Back to Shows</button>
+            <h1>{selectedShow?.movieName}</h1>
+            <p className="show-time">{selectedShow?.time}</p>
+
+            <div className="legend">
+                <span><span className="dot dot-available"></span> Available</span>
+                <span><span className="dot dot-locked"></span> Locked</span>
+                <span><span className="dot dot-booked"></span> Booked</span>
+            </div>
+
             <SeatMap seats={seats} onSeatClick={handleSeatClick} />
         </div>
     );
