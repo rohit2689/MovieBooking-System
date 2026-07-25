@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { signup } from '../api/auth';
 
 interface SignupProps {
-    onSignupSuccess: () => void;
+    onSignupSuccess: (token: string) => void;   // ab yahan "token" milega
     onSwitchToLogin: () => void;
 }
 
@@ -14,8 +14,8 @@ function Signup({ onSignupSuccess, onSwitchToLogin }: SignupProps) {
 
     async function handleSignup() {
         const result = await signup(name, email, password);
-        if (result.type === 'SUCCES' || result.type === 'SUCCESS') {
-            onSignupSuccess();
+        if (result.token) {
+            onSignupSuccess(result.token);   // token ke saath call karo
         } else {
             setError(result.message || 'Signup failed');
         }
@@ -25,22 +25,9 @@ function Signup({ onSignupSuccess, onSwitchToLogin }: SignupProps) {
         <div className="login-container">
             <div className="login-card">
                 <h2>Sign Up</h2>
-                <input
-                    placeholder="Name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                />
-                <input
-                    placeholder="Email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                />
-                <input
-                    placeholder="Password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                />
+                <input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
+                <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <input placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
                 <button onClick={handleSignup}>Sign Up</button>
                 {error && <p className="error-text">{error}</p>}
                 <p className="toggle-text" onClick={onSwitchToLogin}>

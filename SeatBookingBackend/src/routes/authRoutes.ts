@@ -9,15 +9,17 @@ router.post('/signup', async (req, res) => {
     try {
         const { name, email, password } = req.body;
         const hashPass = await bcrypt.hash(password, 10);
-        const newUser  = new User({
-            name,
-            email,
-            password : hashPass
-        });
-        const newUserSave = await newUser.save();
+        const newUser = new User({ name, email, password: hashPass });
+        const savedUser = await newUser.save();
 
-        res.status(201).json({type: 'SUCCES', message : 'User signed up'});
-        
+        const token = jwt.sign(
+            { id: savedUser._id, email: savedUser.email },
+            process.env.JWT_SECRET as string,
+            { expiresIn: '1h' }
+        );
+
+        res.status(201).json({ type: 'SUCCESS', message: 'User signed up', token });
+
     } catch (error: any) {
         res.status(500).json({ message: error.message });
     }

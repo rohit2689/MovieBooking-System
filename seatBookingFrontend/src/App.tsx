@@ -76,7 +76,7 @@ function App() {
         if (authView === 'signup') {
             return (
                 <Signup
-                    onSignupSuccess={() => setAuthView('login')}
+                    onSignupSuccess={setToken}
                     onSwitchToLogin={() => setAuthView('login')}
                 />
             );
