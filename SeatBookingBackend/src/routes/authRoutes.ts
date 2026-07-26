@@ -19,53 +19,35 @@ router.post('/signup', async (req, res) => {
         );
 
         res.status(201).json({ type: 'SUCCESS', message: 'User signed up', token });
-
     } catch (error: any) {
         res.status(500).json({ message: error.message });
     }
 });
 
-router.post("/login", async (req, res) => {
+router.post('/login', async (req, res) => {
     try {
         const { email, password } = req.body;
         const user = await User.findOne({ email });
+
         if (!user) {
-            return res.status(404).json({
-                type: "FAILED",
-                message: "User Not Found",
-            });
+            return res.status(404).json({ type: 'FAILED', message: 'User Not Found' });
         }
 
         const isMatch = await bcrypt.compare(password, user.password);
 
         if (!isMatch) {
-            return res.status(401).json({
-                type: "FAILED",
-                message: "Invalid Password",
-            });
+            return res.status(401).json({ type: 'FAILED', message: 'Invalid Password' });
         }
 
         const token = jwt.sign(
-            {
-                id: user._id,
-                email: user.email,
-            },
+            { id: user._id, email: user.email },
             process.env.JWT_SECRET as string,
-            {
-                expiresIn: "1h",
-            }
+            { expiresIn: '1h' }
         );
 
-        return res.status(200).json({
-            type: "SUCCESS",
-            message: "Login Successful",
-            token,
-        });
-
+        return res.status(200).json({ type: 'SUCCESS', message: 'Login Successful', token });
     } catch (error: any) {
-        return res.status(500).json({
-            message: error.message,
-        });
+        return res.status(500).json({ message: error.message });
     }
 });
 
